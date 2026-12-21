@@ -1,92 +1,90 @@
 
-import { useEffect, useState } from "react";
-import ItemList from "./components/ItemList";
-import ItemDetail from "./components/ItemDetail";
-import AddItemForm from "./components/AddItemForm";
+import { useState, useEffect } from 'react';
+
+import ItemList from './components/ItemList';
+import ItemDetail from './components/ItemDetail';
+import AddItemForm from './components/AddItemForm';
 
 export default function App() {
   const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [selectedItem, setSelectedItem] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  async function fetchItems() {
+  async function loadItems() {
     setLoading(true);
-    setError("");
+    setError('');
 
     try {
-      const response = await fetch("/api/items");
+      const response = await fetch('/api/items');
 
       if (!response.ok) {
-        throw new Error("Failed to load items.");
+        throw new Error('Failed to fetch items');
       }
 
       const data = await response.json();
-
-      setItems(Array.isArray(data) ? data : data.items || []);
+      setItems(data);
     } catch (err) {
-      setError(err.message || "Something went wrong.");
+      setError('Error: Failed to load items.');
     } finally {
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    fetchItems();
+    loadItems();
   }, []);
 
   async function handleAddItem(name) {
-    const response = await fetch("/api/items", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ name })
-    });
+    setError('');
 
-    if (!response.ok) {
-      throw new Error("Failed to add item.");
+    try {
+      const response = await fetch('/api/items', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ name })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to add item');
+      }
+
+      await loadItems();
+    } catch (err) {
+      setError('Error: Failed to add item.');
     }
-
-    await response.json();
-    setSelectedItem(null);
-    await fetchItems();
   }
 
   return (
     <div>
       <h1>Items</h1>
 
-      <AddItemForm onAddItem={handleAddItem} />
+      {error && <p role="alert">{error}</p>}
 
-      {loading && (
+      {loading ? (
         <p role="status">Loading items...</p>
-      )}
+      ) : (
+        <>
+          {selectedItem ? (
+            <ItemDetail
+              item={selectedItem}
+              onBack={() => setSelectedItem(null)}
+            />
+          ) : (
+            <ItemList
+              items={items}
+              onSelectItem={setSelectedItem}
+            />
+          )}
 
-      {error && (
-        <div role="alert">
-          <p>{error}</p>
-          <button onClick={fetchItems}>
-            Try Again
-          </button>
-        </div>
-      )}
-
-      {!loading && !error && (
-        selectedItem ? (
-          <ItemDetail
-            item={selectedItem}
-            onBack={() => setSelectedItem(null)}
-          />
-        ) : (
-          <ItemList
-            items={items}
-            onSelectItem={setSelectedItem}
-          />
-        )
+          <AddItemForm onAddItem={handleAddItem} />
+        </>
       )}
     </div>
   );
 }
+
 
 
