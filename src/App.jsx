@@ -35,27 +35,32 @@ export default function App() {
     loadItems();
   }, []);
 
-  async function handleAddItem(name) {
-    setError('');
+ 
+async function handleAddItem(name) {
+  setError('');
 
-    try {
-      const response = await fetch('/api/items', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ name })
-      });
+  try {
+    const response = await fetch('/api/items', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ name })
+    });
 
-      if (!response.ok) {
-        throw new Error('Failed to add item');
-      }
-
-      await loadItems();
-    } catch (err) {
-      setError('Error: Failed to add item.');
+    if (!response.ok) {
+      throw new Error('Failed to add item');
     }
+
+    const newItem = await response.json();
+
+    setItems((currentItems) => [...currentItems, newItem]);
+
+  } catch (err) {
+    setError('Error: Failed to add item.');
   }
+}
+
 
   return (
     <div>
